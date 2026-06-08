@@ -5,7 +5,6 @@ import {
     ChevronRight, ChevronDown, X, Shield,
     Check, Lock, Clock, ArrowRight, Layers, Cpu
 } from "lucide-react";
-import './index.css'
 
 // ─────────────────────────────────────────────
 // SECTION 1 — TRACK COLORS
