@@ -741,7 +741,7 @@ function Sidebar({ activeView, setActiveView, integrityResults, onClose }) {
     const phase1Pct = daysPct(new Date(2026, 5, 7), 50);
 
     return (
-        <div style={{ width: 220, borderRight: "1px solid #e5e7eb", display: "flex", flexDirection: "column", flexShrink: 0, backgroundColor: "#f9fafb", height: "100vh", overflow: "auto" }}>
+        <div style={{ width: 220, borderRight: "1px solid #e5e7eb", display: "flex", flexDirection: "column", flexShrink: 0, backgroundColor: "#f9fafb", height: "100%", overflow: "auto" }}>
             <div className="p-4 border-b border-gray-200">
                 <div className="flex items-center gap-2.5">
                     <div className="w-8 h-8 bg-indigo-600 rounded-lg flex items-center justify-center flex-shrink-0">
@@ -936,6 +936,14 @@ function OverviewView({ topicCompletion, setSelectedItem, setActiveView }) {
         </div>
     );
 }
+function Lane({ children, h = 32, todayPct }) {
+    return (
+        <div className="relative rounded-lg bg-gray-50" style={{ height: h }}>
+            {children}
+            <div className="absolute top-0 bottom-0 w-px z-10" style={{ left: todayPct, backgroundColor: "#ef4444" }} />
+        </div>
+    );
+}
 
 // ─────────────────────────────────────────────
 // SECTION 14 — TIMELINE / GANTT VIEW
@@ -970,15 +978,6 @@ function TimelineView() {
         { label: "Aug 2026", d: new Date(2026, 7, 1) },
     ];
 
-    function Lane({ children, h = 32 }) {
-        return (
-            <div className="relative rounded-lg bg-gray-50" style={{ height: h }}>
-                {children}
-                <div className="absolute top-0 bottom-0 w-px z-10" style={{ left: todayPct, backgroundColor: "#ef4444" }} />
-            </div>
-        );
-    }
-
     return (
         <div className="p-6">
             <h1 className="text-2xl font-bold text-gray-900 mb-1">Timeline</h1>
@@ -994,7 +993,7 @@ function TimelineView() {
                 </div>
 
                 <div className="text-xs text-gray-400 uppercase tracking-wider font-semibold mb-1.5">Phases</div>
-                <Lane h={36}>
+                <Lane h={36} todayPct={todayPct}>
                     {phases.map(p => (
                         <div key={p.label} className="absolute h-full flex items-center overflow-hidden rounded-md"
                             style={{ ...pct(p.d, p.dur), backgroundColor: p.bg, border: `1.5px solid ${p.hex}` }}>
@@ -1004,7 +1003,7 @@ function TimelineView() {
                 </Lane>
 
                 <div className="text-xs text-gray-400 uppercase tracking-wider font-semibold mt-3 mb-1.5">Primary Modules</div>
-                <Lane h={32}>
+                <Lane h={32} todayPct={todayPct}>
                     {modBars.map(m => (
                         <div key={m.label} className="absolute h-full flex items-center justify-center rounded"
                             style={{ ...pct(m.d, m.dur), backgroundColor: m.hex + "28", border: `1.5px solid ${m.hex}` }}>
@@ -1016,7 +1015,7 @@ function TimelineView() {
                 <div className="text-xs text-gray-400 uppercase tracking-wider font-semibold mt-3 mb-1.5">Practice Tracks</div>
                 <div className="space-y-1.5">
                     {pracBars.map((p, i) => (
-                        <Lane key={i} h={26}>
+                        <Lane key={i} h={26} todayPct={todayPct}>
                             <div className="absolute h-full flex items-center rounded"
                                 style={{ ...pct(p.d, p.dur), backgroundColor: p.hex + "28", border: `1.5px solid ${p.hex}` }}>
                                 <span className="text-xs font-semibold px-2 truncate" style={{ color: p.hex }}>{p.label}</span>
@@ -1082,7 +1081,7 @@ function cellColors(d) {
 
 function abbrev(text, len) {
     if (!text) return "";
-    const t = text.replace(/^[🏫✅🔄]\s*/, "").replace(/^(M\d+\s+D\d+\s*[—\-]\s*|SP:\s+(?:F&C|Logic|OS|Cisco|CISCO)\s+D\d+\s*[—\-]\s*)/i, "").trim();
+    const t = text.replace(/^[🏫✅🔄]\s*/u, "").replace(/^(M\d+\s+D\d+\s*[—-]\s*|SP:\s+(?:F&C|Logic|OS|Cisco|CISCO)\s+D\d+\s*[—-]\s*)/i, "").trim();
     return t.length > len ? t.slice(0, len - 1) + "…" : t;
 }
 
@@ -1572,10 +1571,9 @@ function CrossRefView() {
 // ─────────────────────────────────────────────
 function DetailPanel({ selectedItem, topicCompletion, onTopicToggle, onClose }) {
     const [openSection, setOpenSection] = useState(null);
-    useEffect(() => { setOpenSection(null); }, [selectedItem?.id]);
     if (!selectedItem) return null;
 
-    const panelStyle = { width: 360, borderLeft: "1px solid #e5e7eb", display: "flex", flexDirection: "column", backgroundColor: "#ffffff", height: "100vh", overflow: "auto", flexShrink: 0 };
+    const panelStyle = { width: 360, borderLeft: "1px solid #e5e7eb", display: "flex", flexDirection: "column", backgroundColor: "#ffffff", height: "100%", overflow: "auto", flexShrink: 0 };
 
     if (selectedItem.type === "module") {
         const mod = MODULES.find(m => m.id === selectedItem.id);
@@ -1748,28 +1746,27 @@ function DetailPanel({ selectedItem, topicCompletion, onTopicToggle, onClose }) 
 // ─────────────────────────────────────────────
 export default function App() {
     const [activeView, setActiveView] = useState("overview");
-    const [topicCompletion, setTopicCompletion] = useState({});
+    const [topicCompletion, setTopicCompletion] = useState(() => {
+        try {
+            const saved = localStorage.getItem("cral-plan-v2-completion");
+            return saved ? JSON.parse(saved) : {};
+        } catch (error) { 
+            console.error("Failed to parse completion data:", error);
+            return {}; 
+        }
+    });
     const [selectedItem, setSelectedItem] = useState(null);
-    const [storageReady, setStorageReady] = useState(false);
 
     const integrityResults = useMemo(() => runIntegrityChecks(), []);
 
-    // Load on mount
-    useEffect(() => {
-        try {
-            const saved = localStorage.getItem("cral-plan-v2-completion");
-            if (saved) setTopicCompletion(JSON.parse(saved));
-        } catch (_) { }
-        setStorageReady(true);
-    }, []);
-
     // Save on change
     useEffect(() => {
-        if (!storageReady) return;
         try {
             localStorage.setItem("cral-plan-v2-completion", JSON.stringify(topicCompletion));
-        } catch (_) { }
-    }, [topicCompletion, storageReady]);
+        } catch (error) { 
+            console.error("Failed to save completion data:", error);
+        }
+    }, [topicCompletion]);
 
     const handleTopicToggle = useCallback((moduleId, idx) => {
         setTopicCompletion(prev => ({
@@ -1781,42 +1778,32 @@ export default function App() {
     const sharedProps = { topicCompletion, setSelectedItem, setActiveView, onTopicToggle: handleTopicToggle };
 
     return (
-        <>
-            <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
-        *, *::before, *::after { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; box-sizing: border-box; margin: 0; padding: 0; }
-        ::-webkit-scrollbar { width: 4px; height: 4px; }
-        ::-webkit-scrollbar-track { background: transparent; }
-        ::-webkit-scrollbar-thumb { background: #e5e7eb; border-radius: 2px; }
-        ::-webkit-scrollbar-thumb:hover { background: #d1d5db; }
-      `}</style>
-
-            <div style={{ display: "flex", height: "100vh", overflow: "hidden", backgroundColor: "#ffffff" }}>
-                <Sidebar
-                    activeView={activeView}
-                    setActiveView={setActiveView}
-                    integrityResults={integrityResults}
+        <div style={{ display: "flex", height: "100%", overflow: "hidden", backgroundColor: "#ffffff" }}>
+            <Sidebar
+                activeView={activeView}
+                setActiveView={setActiveView}
+                integrityResults={integrityResults}
+                onClose={() => setSelectedItem(null)}
+            />
+            <div style={{ flex: 1, overflow: "auto", backgroundColor: "#fafafa" }}>
+                {activeView === "overview" && <OverviewView  {...sharedProps} />}
+                {activeView === "timeline" && <TimelineView />}
+                {activeView === "calendar" && <CalendarView  {...sharedProps} />}
+                {activeView === "modules" && <ModulesView   {...sharedProps} />}
+                {activeView === "practice" && <PracticeView />}
+                {activeView === "projects" && <ProjectsView />}
+                {activeView === "schoolprep" && <SchoolPrepView {...sharedProps} />}
+                {activeView === "crossref" && <CrossRefView />}
+            </div>
+            {selectedItem && (
+                <DetailPanel
+                    key={selectedItem.id}
+                    selectedItem={selectedItem}
+                    topicCompletion={topicCompletion}
+                    onTopicToggle={handleTopicToggle}
                     onClose={() => setSelectedItem(null)}
                 />
-                <div style={{ flex: 1, overflow: "auto", backgroundColor: "#fafafa" }}>
-                    {activeView === "overview" && <OverviewView  {...sharedProps} />}
-                    {activeView === "timeline" && <TimelineView />}
-                    {activeView === "calendar" && <CalendarView  {...sharedProps} />}
-                    {activeView === "modules" && <ModulesView   {...sharedProps} />}
-                    {activeView === "practice" && <PracticeView />}
-                    {activeView === "projects" && <ProjectsView />}
-                    {activeView === "schoolprep" && <SchoolPrepView {...sharedProps} />}
-                    {activeView === "crossref" && <CrossRefView />}
-                </div>
-                {selectedItem && (
-                    <DetailPanel
-                        selectedItem={selectedItem}
-                        topicCompletion={topicCompletion}
-                        onTopicToggle={handleTopicToggle}
-                        onClose={() => setSelectedItem(null)}
-                    />
-                )}
-            </div>
-        </>
+            )}
+        </div>
     );
 }
