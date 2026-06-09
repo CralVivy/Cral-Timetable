@@ -621,7 +621,7 @@ function runIntegrityChecks() {
 // ─────────────────────────────────────────────
 // SECTION 10 — HELPERS
 // ─────────────────────────────────────────────
-const TODAY = new Date(2026, 5, 7);
+const TODAY = new Date();
 
 function getProgress(moduleId, topicCompletion) {
     const mod = MODULES.find(m => m.id === moduleId);
@@ -849,8 +849,8 @@ function OverviewView({ topicCompletion, setSelectedItem, setActiveView }) {
                 <div className="flex items-start justify-between gap-4">
                     <div>
                         <div className="text-xs text-gray-400 uppercase tracking-wider font-semibold mb-1">Today</div>
-                        <div className="text-xl font-bold text-gray-900">Sunday, June 7, 2026</div>
-                        <div className="text-sm text-gray-500 mt-0.5">Phase 1 · Day 1 of 50 · TESDA starts tomorrow (Mon Jun 8)</div>
+                        <div className="text-xl font-bold text-gray-900">{TODAY.toLocaleDateString("en-US", { weekday: "long", year: "numeric", month: "long", day: "numeric" })}</div>
+                        <div className="text-sm text-gray-500 mt-0.5">Phase 1 · Day {Math.min(50, Math.max(1, Math.ceil((TODAY - new Date(2026, 5, 7)) / 86400000) + 1))} of 50</div>
                     </div>
                     <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-50 text-blue-700 rounded-full text-xs font-bold flex-shrink-0">
                         📡 TESDA Concurrent
@@ -890,7 +890,7 @@ function OverviewView({ topicCompletion, setSelectedItem, setActiveView }) {
                 <div className="space-y-1">
                     {thisWeek.days.map((d, i) => (
                         <button key={i} onClick={() => setSelectedItem({ type: "day", weekIdx: 0, dayIdx: i })}
-                            className={`w-full flex items-start gap-3 p-2 rounded-lg text-left transition-colors duration-100 ${d.date === "Jun 7" ? "bg-indigo-50" : "hover:bg-gray-50"}`}>
+                            className={`w-full flex items-start gap-3 p-2 rounded-lg text-left transition-colors duration-100 ${d.date === TODAY.toLocaleDateString("en-US", { month: "short", day: "numeric" }) ? "bg-indigo-50" : "hover:bg-gray-50"}`}>
                             <span className="text-xs text-gray-400 w-7 flex-shrink-0 pt-0.5 font-mono">{d.day}</span>
                             <span className="text-xs text-gray-400 w-10 flex-shrink-0 pt-0.5 tabular-nums">{d.date}</span>
                             <div className="flex-1 min-w-0">
@@ -1785,7 +1785,8 @@ export default function App() {
                 integrityResults={integrityResults}
                 onClose={() => setSelectedItem(null)}
             />
-            <div style={{ flex: 1, overflow: "auto", backgroundColor: "#fafafa" }}>
+            <div style={{ flex: 1, overflow: "auto", backgroundColor: "#fafafa", display: "flex", flexDirection: "column", alignItems: "center" }}>
+                <div style={{ width: "100%", maxWidth: 900 }}>
                 {activeView === "overview" && <OverviewView  {...sharedProps} />}
                 {activeView === "timeline" && <TimelineView />}
                 {activeView === "calendar" && <CalendarView  {...sharedProps} />}
@@ -1794,6 +1795,7 @@ export default function App() {
                 {activeView === "projects" && <ProjectsView />}
                 {activeView === "schoolprep" && <SchoolPrepView {...sharedProps} />}
                 {activeView === "crossref" && <CrossRefView />}
+                </div>
             </div>
             {selectedItem && (
                 <DetailPanel
